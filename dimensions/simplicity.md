@@ -23,6 +23,11 @@ machinery.
 - **Defaults buried in function bodies.** Put defaults on the option or
   config field itself (such as a relative path resolved against the
   base directory), and drop options that only repeat a core setting.
+- **Premature micro-optimizations and cheap-work caches.** Extra
+  caches, dirty flags, dedup snapshots or invalidation hooks whose only
+  job is skipping work that is already cheap. Recomputing beats carrying
+  extra state and lifecycle logic unless the work is measurably heavy or
+  skipping it is required for correctness.
 - **Rarely used features carrying heavy code.** When a feature adds
   disproportionate code for rare use, propose deleting it and state
   what is lost so the user can decide.
@@ -38,6 +43,9 @@ machinery.
    `opt ?? "default"`) that belong on the option definition.
 4. Compare similar helpers across modules for copy-pasted logic or
    reimplemented standard library calls.
+5. List every cache, snapshot, dirty flag or dedup check in the module
+   and ask what happens if you recompute directly. Drop any whose saved
+   cost is negligible next to the state and invalidation code it adds.
 
 ## Leave alone
 
@@ -49,3 +57,5 @@ machinery.
 - Real steps of about ten lines or more, and semantic accessors reused
   across several call sites.
 - Public API wrappers that provide a clean external entry point.
+- Caches or guards backed by real cost or correctness (expensive I/O,
+  repeated DB scans, preserving shuffle order across redraws).
