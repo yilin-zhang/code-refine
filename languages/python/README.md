@@ -21,6 +21,7 @@ what makes AI-written Python long is defensive code and ceremony.
 |---|---|
 | An ABC or `Protocol` with one implementation, a factory that always returns one type | the concrete class |
 | Strategy classes plus a factory | a dict of functions |
+| A `dict[str, Any]` return bag padded with unread or derivable keys (`{"ok": True, "items": xs, "count": len(xs)}`) | the plain value, a small tuple, or a dataclass holding only what callers read |
 | Docstrings that restate the name, `Args:`/`Returns:` blocks on small functions | delete them, or one line of why |
 | Type hints on literals and obvious locals | drop them; annotate public signatures |
 | A list built with `append` in a loop, intermediate variables used once | a comprehension, the expression inlined |

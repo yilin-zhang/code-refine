@@ -1,8 +1,8 @@
 # Defensiveness
 
-Audit every explicit error, catch block, type predicate, nil check and
-fallback. Validate once at the boundary, then trust internal invariants
-and let real bugs surface.
+Audit every explicit error, catch block, type predicate, nil check,
+compatibility fallback and defensive copy. Validate once at the
+boundary, then trust internal invariants and let real bugs surface.
 
 ## What to look for
 
@@ -17,6 +17,9 @@ and let real bugs surface.
   - Errors protecting against contradictory user edits (such as
     removing a built-in column while keeping a custom keybinding to
     it).
+- **Phantom backward compatibility.** Fallback chains, legacy aliases,
+  dual-format parsers or deprecated wrappers written for old schemas or
+  callers that do not actually exist.
 - **Swallowed errors and silent skips.**
   - Catch-all handlers, `ignore-errors`, or `try`/`except` blocks that
     log a warning or return a placeholder (`nil`, `""`, `0`, `[]`) on
@@ -24,9 +27,10 @@ and let real bugs surface.
   - Type predicates (`functionp`, `integerp`, `stringp`) used as `if`
     guards on config or callback values, silently skipping when a
     caller passes the wrong type.
-  - Casts, lint suppressions, sleeps or retries that hide the root
-    cause.
-- **Cross-layer re-checks and dead branches.**
+  - Type-escape hatches and suppressions (`as any`, `# type: ignore`,
+    `#[allow(dead_code)]`, unchecked casts), sleeps or retries that
+    hide the root cause.
+- **Cross-layer re-checks, dead branches and pointless copies.**
   - Values already normalized on write (trimmed, single-line, parsed
     into an enum or keyword) being normalized or checked again on read
     or render.
@@ -35,6 +39,9 @@ and let real bugs surface.
     an absolute path).
   - **False-safety nil checks.** Guarding one expression with
     `(and x (fetch x))` when the next line crashes on nil anyway.
+  - Defensive copies (`copy.deepcopy`, `list(...)`, `copy-sequence`) on
+    collections nothing mutates, or redundant conversions (`str(x)`,
+    `set(x)`) on values already of that type.
 - **Speculative recovery machinery.** Rollbacks, compensating writes
   and alternate fallback paths added for hypothetical failures in a
   small tool, with no real failure mode behind them.
@@ -47,11 +54,15 @@ and let real bugs surface.
 2. Grep every error handler (`condition-case`, `ignore-errors`, `try`,
    `except`, `catch`, `.ok()`, `.unwrap_or`). Verify each handles a
    named failure mode with a clear recovery action.
-3. Grep type predicates and runtime guards (`stringp`, `integerp`,
-   `functionp`, `isinstance`, `hasattr`, `derived-mode-p`,
-   `buffer-live-p`, `boundp`).
-4. Trace normalized fields from write boundary to read and UI layers to
-   find repeated normalization.
+3. Grep type predicates, runtime guards and escape hatches (`stringp`,
+   `integerp`, `functionp`, `isinstance`, `hasattr`, `derived-mode-p`,
+   `buffer-live-p`, `boundp`, `as any`, `type: ignore`, `noqa`,
+   `allow(dead_code)`).
+4. Grep copy and conversion calls (`deepcopy`, `copy-sequence`,
+   `clone`, `list(`, `str(`) and check whether the target is ever
+   mutated or can have another type.
+5. Trace normalized fields from write boundary to read and UI layers to
+   find repeated normalization and legacy fallbacks.
 
 ## Leave alone
 
@@ -62,7 +73,10 @@ and let real bugs surface.
   (out-of-range schedule options, parameter vector length, existence
   checks before an `UPDATE` that would otherwise affect zero rows and
   still emit events).
-- Genuine asynchronous or external lifecycle boundaries (timers, window
+- Copies required before an in-place destructive operation (such as
+  Elisp `sort` or `delete`, or Python `.sort()`) to avoid mutating a
+  caller's collection.
+- Real asynchronous or external lifecycle boundaries (timers, window
   resize hooks, cleanup after a user callback that may close the
   resource).
 - Error handlers with an explicit contract: transaction rollbacks,

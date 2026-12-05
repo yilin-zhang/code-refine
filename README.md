@@ -1,47 +1,44 @@
 # code-refine
 
-An agent skill for refactoring and reviewing code so it reads like
-strong human-written software. Passing tests are the floor. The skill
-splits code refinement into focused, orthogonal dimensions so an agent
-can drill into one concern at a time, or fan out parallel subagents for
-a full codebase sweep.
+A skill for cleaning up AI-written code. Passing tests is not enough
+when the code is padded with speculative guards, dead abstractions,
+bloated return dicts, hollow tests and wordy comments.
 
-## Dimensions
+Each file under `dimensions/` covers one angle of a review, with
+concrete things to grep for and rules on what to leave alone:
 
-Each file under `dimensions/` defines what to look for, mechanical scan
-entry points, and what to leave alone:
+- `dimensions/architecture.md`: module boundaries, state ownership, public APIs
+- `dimensions/defensiveness.md`: redundant errors, swallowed failures, phantom compatibility, pointless guards
+- `dimensions/simplicity.md`: bloated return payloads, thin wrappers, dead code, duplicate work
+- `dimensions/readability.md`: naming, destructuring, cross-file consistency
+- `dimensions/tests.md`: keeping tests that catch real bugs and cutting the rest
+- `dimensions/prose.md`: comments, docstrings, commits and docs
+- `dimensions/ui.md`: optional checks for TUI and GUI code
 
-| File | Focus |
-|---|---|
-| `dimensions/architecture.md` | Module boundaries, state ownership, public API surface and extension points |
-| `dimensions/defensiveness.md` | Redundant errors, swallowed failures, cross-layer re-checks and dead branches |
-| `dimensions/simplicity.md` | Thin private helpers, dead code, duplicate work and unnecessary machinery |
-| `dimensions/readability.md` | Naming, destructuring, idiomatic style and consistency |
-| `dimensions/tests.md` | Retaining tests that protect data, contracts or silent breakage, and trimming the rest |
-| `dimensions/prose.md` | Humanizing comments, docstrings, commits and docs |
-| `dimensions/ui.md` | Optional guide for TUI and GUI code |
+For a small change, the agent loads one or two dimensions. For a bigger
+cleanup, it can run one read-only subagent per dimension in parallel and
+merge the findings.
 
-Language-specific patterns, outdated-API tables and helper scripts live
-under `languages/` (`python`, `rust`, `bash`, `elisp`, `cpp`, `c`,
-`ruby`).
+Language notes and helper scripts live under `languages/` (Python, Rust,
+Bash, Emacs Lisp, C++, C, Ruby).
 
 ## Install
 
-Clone or symlink the repository into your agent's skills directory:
+Clone or symlink into your agent's skills directory:
 
 ```
 git clone https://github.com/yilin-zhang/code-refine ~/.claude/skills/code-refine
 ```
 
-Other agents that read the Agent Skills format (Codex, OpenCode, pi,
-Antigravity) work the same way with their own skills directory.
+Works with other tools that load the Agent Skills format (Codex,
+OpenCode, pi, Antigravity).
 
-## Optional code screenshots
+## Code screenshots
 
-`scripts/codeshot.py` lays source files out in small-font columns and
-renders them to PNG via macOS Quick Look (`qlmanage`), useful when you
-want a quick visual overview of module shape. Highlighting rules live
-in `languages/<lang>/codeshot_rules.py`.
+`scripts/codeshot.py` renders source files into dense multi-column PNGs
+using macOS Quick Look (`qlmanage`), handy for spotting lopsided files
+at a glance. Language highlight rules live in
+`languages/<lang>/codeshot_rules.py`.
 
 ## License
 

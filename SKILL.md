@@ -8,9 +8,9 @@ description: >
 
 # code-refine
 
-Passing tests are the floor. The goal is code that reads as if a strong
-human author wrote it: clean boundaries, no speculative guards, no dead
-weight, plain naming, honest tests and plain prose.
+Passing tests are the floor. Clean up the habits models leave behind:
+leaky boundaries, speculative guards, bloated payloads, dead code,
+uneven naming, hollow tests and wordy prose.
 
 ## Dimensions
 
@@ -20,9 +20,9 @@ Load only the dimension files that match the task, plus
 | Dimension | File | Focus |
 |---|---|---|
 | Architecture | `dimensions/architecture.md` | Module boundaries, state ownership, public APIs, extension points |
-| Defensiveness | `dimensions/defensiveness.md` | Explicit errors, swallowed failures, redundant guards, dead branches |
-| Simplicity | `dimensions/simplicity.md` | Thin wrappers, dead code, duplicate work, unnecessary machinery |
-| Readability | `dimensions/readability.md` | Naming, prefix consistency, destructuring, idiomatic expression |
+| Defensiveness | `dimensions/defensiveness.md` | Explicit errors, swallowed failures, phantom compatibility, redundant guards |
+| Simplicity | `dimensions/simplicity.md` | Bloated return payloads, thin wrappers, dead code, duplicate work |
+| Readability | `dimensions/readability.md` | Naming, prefix consistency, destructuring, cross-file consistency |
 | Tests | `dimensions/tests.md` | Keeping tests that guard data, contracts or silent breakage; cutting the rest |
 | Prose | `dimensions/prose.md` | Comments, docstrings, commit messages and docs |
 | UI (optional) | `dimensions/ui.md` | Palette roles, keybinding consistency, visual checks for TUI/GUI |
@@ -38,9 +38,9 @@ scan entry points, and work directly.
 
 ### Full refine (parallel subagents)
 
-When doing a broad refactor, a codebase sweep or an "AI smell" audit,
-split by dimension and dispatch read-only subagents in parallel so each
-lens goes deep on one concern.
+When doing a broad cleanup or an "AI smell" audit, split by dimension
+and dispatch read-only subagents in parallel so each lens goes deep on
+one concern.
 
 Give each subagent:
 

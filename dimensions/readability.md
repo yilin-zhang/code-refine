@@ -1,7 +1,8 @@
 # Readability
 
 Read the code line by line as an experienced author of the language.
-Improve naming, destructuring, local clarity and idiomatic expression.
+Improve naming, destructuring, local clarity and cross-file
+consistency.
 
 ## What to look for
 
@@ -12,6 +13,10 @@ Improve naming, destructuring, local clarity and idiomatic expression.
     reads like two authors.
   - Internal prefix mismatches within a module, or prefixes repeated in
     the symbol's suffix (such as `pkg-foo--set-foo-option`).
+- **Locally neat, globally incoherent.** Each file looks tidy on its
+  own, yet three modules validate input, format dates or report errors
+  in three different ways because they were written in separate
+  sessions. Align to the repo's dominant convention.
 - **Positional indexing where names belong.** Chains like `car`/`cadr`/
   `caddr`, `nth 2`, or raw tuple indices (`row[3]`) hide what each slot
   means. Use named destructuring or record accessors.
@@ -29,13 +34,16 @@ Improve naming, destructuring, local clarity and idiomatic expression.
 
 ## Scan entry points
 
-1. List all exported and internal symbol names per file to spot prefix
+1. List exported and internal symbol names per file to spot prefix
    drift, duplicated stems and competing terms for one concept.
-2. Grep positional accessors (`cadr`, `caddr`, `nth`, raw tuple
+2. Compare how sibling files handle the same recurring tasks
+   (validation, error reporting, formatting, path building) for
+   inconsistent styles.
+3. Grep positional accessors (`cadr`, `caddr`, `nth`, raw tuple
    subscripts) and inspect whether destructuring makes them clearer.
-3. Check the patterns table and outdated-knowledge table in
+4. Check the patterns table and outdated-knowledge table in
    `languages/<lang>/README.md`.
-4. Read hot functions top to bottom for abrupt shifts in style or
+5. Read hot functions top to bottom for abrupt shifts in style or
    unnecessary nesting.
 
 ## Leave alone
