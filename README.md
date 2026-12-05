@@ -1,23 +1,29 @@
 # code-refine
 
-An agent skill for refactoring and reviewing code that an AI wrote, or
-that should not read as if one did. Passing tests are the floor. The
-skill checks the design, whether the tests are honest and whether the
-wording is plain.
+An agent skill for refactoring and reviewing code so it reads like
+strong human-written software. Passing tests are the floor. The skill
+splits code refinement into focused, orthogonal dimensions so an agent
+can drill into one concern at a time, or fan out parallel subagents for
+a full codebase sweep.
 
-It covers:
+## Dimensions
 
-- design review and refactoring (`references/design.md`, `method.md`)
-- tests that protect data or contracts, and trimming the ones that don't
-  (`references/tests.md`)
-- comments, docstrings and docs that sound AI-written
-  (`references/wording.md`)
-- judging whether code reads as AI-written (`references/ai-signals.md`)
-- language notes on habits and knowledge gaps models show in Python,
-  Ruby, Bash, C, C++, Rust and Emacs Lisp (`languages/`)
+Each file under `dimensions/` defines what to look for, mechanical scan
+entry points, and what to leave alone:
 
-`workflow.md` is the author's working agreement: how a plan is written,
-paced and committed. Edit or delete it to suit your own.
+| File | Focus |
+|---|---|
+| `dimensions/architecture.md` | Module boundaries, state ownership, public API surface and extension points |
+| `dimensions/defensiveness.md` | Redundant errors, swallowed failures, cross-layer re-checks and dead branches |
+| `dimensions/simplicity.md` | Thin private helpers, dead code, duplicate work and unnecessary machinery |
+| `dimensions/readability.md` | Naming, destructuring, idiomatic style and consistency |
+| `dimensions/tests.md` | Retaining tests that protect data, contracts or silent breakage, and trimming the rest |
+| `dimensions/prose.md` | Humanizing comments, docstrings, commits and docs |
+| `dimensions/ui.md` | Optional guide for TUI and GUI code |
+
+Language-specific patterns, outdated-API tables and helper scripts live
+under `languages/` (`python`, `rust`, `bash`, `elisp`, `cpp`, `c`,
+`ruby`).
 
 ## Install
 
@@ -27,16 +33,15 @@ Clone or symlink the repository into your agent's skills directory:
 git clone https://github.com/yilin-zhang/code-refine ~/.claude/skills/code-refine
 ```
 
-Other agents that read the Agent Skills format (Codex, OpenCode, pi)
-work the same way with their own skills directory.
+Other agents that read the Agent Skills format (Codex, OpenCode, pi,
+Antigravity) work the same way with their own skills directory.
 
-## Code screenshots
+## Optional code screenshots
 
 `scripts/codeshot.py` lays source files out in small-font columns and
-renders them to PNG, so the shape of a module is visible at a glance.
-It uses macOS Quick Look (`qlmanage`) for the rendering. Highlighting
-rules live in `languages/<lang>/codeshot_rules.py`; files in other
-languages are laid out without highlighting.
+renders them to PNG via macOS Quick Look (`qlmanage`), useful when you
+want a quick visual overview of module shape. Highlighting rules live
+in `languages/<lang>/codeshot_rules.py`.
 
 ## License
 
