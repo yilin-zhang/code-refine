@@ -10,6 +10,12 @@ and suppression patterns to search for.
   next line, or a downstream write layer already performs, partial
   missing-value guards when the next line still fails on missing input,
   and guards on states the lifecycle cannot produce.
+- **Avoidable and premature errors.** Early errors raised for
+  completeness in intermediate branches when falling through reaches a
+  natural default or terminal failure, unreachable assertions added only
+  for control flow, and errors eliminated upfront by a lightweight,
+  ergonomic design (such as filtering invalid choices before prompting
+  or using an obvious configured default).
 - **Swallowed errors and silent skips.** Catch-all handlers that log a
   warning and return an empty placeholder, runtime type checks used as
   conditionals to skip bad config or callbacks silently, and compiler or
@@ -24,7 +30,9 @@ and suppression patterns to search for.
 ## How to scan
 
 1. Search for explicit error calls using the language guide. For each
-   hit, trace what happens on the next line if the guard is deleted.
+   hit, check whether deleting the guard lets a later line or branch
+   fail cleanly, or whether a small design tweak removes the error path
+   altogether.
 2. Search for error handlers and suppressions. Verify each handler
    catches a specific failure mode with a real recovery action.
 3. Search for runtime type checks, defensive copies, and conversions.
@@ -48,3 +56,5 @@ and suppression patterns to search for.
   temp-file cleanup, and event dispatchers isolating failing
   subscribers).
 - Legacy data paths when old data still exists on disk and is read.
+- Error paths whose avoidance would require heavy machinery or would
+  silently hide a real failure with a guessed value.
