@@ -1,63 +1,60 @@
 # Refactoring Ruby
 
-Notes that only apply to Ruby. Ruby reads like prose. A method is a short
-paragraph whose lines read as sentences, and the names carry the
-meaning. Models tend to write Ruby the way they write Java or Python, so
-the rewrite is mostly back into Ruby.
+Notes that apply only to Ruby. AI-written Ruby often reads like Java or
+Python, so cleanup focuses on idiomatic methods and blocks.
 
 ## Tools
 
-RuboCop with the project's config. Cops that catch AI habits:
-`Lint/RescueException`, `Lint/SuppressedException`,
-`Style/RescueStandardError`, `Lint/Debugger`, and in Rails
+Run RuboCop with the project's config. Cops that catch common AI habits
+include `Lint/RescueException`, `Lint/SuppressedException`,
+`Style/RescueStandardError`, `Lint/Debugger`, and (in Rails)
 `Rails/SkipsModelValidations`.
 
-## Style
+## Error and guard patterns
 
-- **Small methods with phrase names.** Ruby is the exception to inlining
-  thin private helpers. A short private method earns its place when its
-  name makes the caller read as a sentence (`return unless publishable?`).
-  A method that only renames another is still noise.
+Search for `rescue`, `&.`, `||`, `binding.irb`, `byebug`, and `pp`.
 
-| Pattern | Replace with |
-|---|---|
-| `if cond` / `return` / `end`, and nested `if`s | a guard clause: `return if cond` |
-| `return` on the last line | the bare expression |
-| `for`, index loops, an accumulator filled in `each` | `map`, `select`, `sum(&:price)`, `each_with_object`, `group_by`, `tally` |
-| Hand-written getters | `attr_reader` |
-| `"Total: " + total.to_s` | `"Total: #{total}"` |
-| `rescue Exception`, or `rescue => e` that swallows | rescue the specific error class |
-| `&.` or `\|\| default` on values that cannot be nil | the plain call; `fetch` for required keys |
-| Leftover `binding.irb`, `byebug`, `pp` | delete them |
+- Rescue the specific error class when `rescue Exception` or bare
+  `rescue => e` swallows failures.
+- Drop `&.` and `|| default` on values that cannot be nil, and use
+  `fetch` for required keys.
+- Delete leftover `binding.irb`, `byebug`, and `pp` calls.
 
-## Newer syntax
+## Idioms and structure
 
-Models rarely produce syntax newer than their training data. Use these
-when the project's Ruby version has them.
+- **Keep small phrase-named methods.** Ruby is an exception to inlining
+  short private helpers when the name makes the caller read cleanly
+  (`return unless publishable?`). A method that only renames another is
+  still noise.
+- Flatten nested `if` blocks with guard clauses (`return if cond`) and
+  drop trailing `return` on the last line.
+- Replace `for`, index loops, and `each` accumulators with `map`,
+  `select`, `sum(&:price)`, `each_with_object`, `group_by`, or `tally`.
+- Replace hand-written getters with `attr_reader`.
+- Replace string concatenation with interpolation (`"Total: #{total}"`).
 
-| Pattern | Replace with |
-|---|---|
-| `f(user: user)`, `{ user: user, id: id }` | `f(user:)`, `{ user:, id: }` (3.1) |
-| `map { \|n\| n * 2 }` in a one-line block | `map { it * 2 }` (3.4) |
-| `Struct.new` or a hand-written class for an immutable value | `Data.define(:x, :y)` (3.2) |
-| A one-expression method spread over three lines | `def full_name = "#{first} #{last}"` (3.0) |
+## Outdated APIs
 
-## Rails
+Check the project's Ruby version and Rails guides before keeping older
+forms or hand-rolling framework features:
 
-Agents recall Rails' own APIs poorly and hand-roll what the framework
-already has. Search the Rails guides for the job before writing it.
-
-| Pattern | Replace with |
-|---|---|
-| A `before_validation` callback setting `SecureRandom` tokens | `has_secure_token` |
-| A loop of `perform_later` | `ActiveJob.perform_all_later(jobs)` |
-| A custom `validate` method comparing two attributes | `validates :ends_at, comparison: { greater_than: :starts_at }` |
-| A `before_save` that strips or downcases | `normalizes :email, with: -> { it.strip.downcase }` |
-| Hand-made signed tokens for password resets | `generates_token_for` |
-| `association << record` in code that only reads | a plain array; `<<` saves the record |
-| `update_columns`, `update_all`, `save(validate: false)` | `update`, unless skipping validations is the point, with a comment |
-| Queries inside a loop | `includes` |
+- Use shorthand `f(user:)` and `{ user:, id: }` for matching keyword
+  and hash values (Ruby 3.1).
+- Use `it` in one-line blocks such as `map { it * 2 }` (Ruby 3.4).
+- Use `Data.define(:x, :y)` for immutable value objects (Ruby 3.2).
+- Use endless syntax (`def full_name = "#{first} #{last}"`) for
+  one-expression methods (Ruby 3.0).
+- Replace hand-rolled Rails token callbacks, range validators,
+  normalization hooks, and signed reset tokens with `has_secure_token`,
+  `validates :ends_at, comparison: { greater_than: :starts_at }`,
+  `normalizes`, and `generates_token_for`.
+- Replace Rails `perform_later` loops with `ActiveJob.perform_all_later`
+  and queries inside loops with `includes`.
+- Use plain arrays for read-only work (`<<` on an association persists
+  the record), and use `update` unless skipping validations is intended
+  and commented.
 
 ## Tests
 
-Follow the project: Minitest or RSpec, never both.
+Use the project's existing test runner (Minitest or RSpec) and keep one
+runner per repo.

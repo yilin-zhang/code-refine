@@ -1,40 +1,50 @@
 # Refactoring C++
 
-Notes that only apply to C++. Models imitate old C++: manual memory,
-hand-written loops and needless copies. A study of AI-written C++ in a
-production codebase found most of its extra warnings in missed moves,
-container access and include hygiene.
+Notes that apply only to C++. AI-written C++ often imitates older C++
+with manual memory, hand-written loops, missed moves, and messy
+includes.
 
 ## Tools
 
-- Build with `-Wall -Wextra -Werror` and the project's standard.
-- Run the tests under `-fsanitize=address,undefined`.
-- clang-tidy with the `performance-*`, `modernize-*` and
-  `misc-include-cleaner` checks, on the changed files.
+- Build with `-Wall -Wextra -Werror` and the project's C++ standard.
+- Run tests under `-fsanitize=address,undefined`.
+- Run `clang-tidy` with `performance-*`, `modernize-*`, and
+  `misc-include-cleaner` on changed files.
 
-## Style
+## Error and guard patterns
 
-- **RAII for every resource.** Memory, files, locks and handles are
-  owned by an object. No manual `lock()`/`unlock()` or `init()`/`cleanup()`
-  pairs.
-- **Values first.** Return by value. A parameter the function keeps is
-  taken by value and moved into place.
+Search for `noexcept`, `catch (...)`, raw `new`/`delete`, and manual
+`lock()`/`unlock()` or `init()`/`cleanup()` pairs.
 
-## Patterns to remove
+- Remove `noexcept` from any function that can throw, because throwing
+  there invokes `std::terminate`.
+- Own memory, files, locks, and handles with RAII objects to eliminate
+  manual release calls on error paths.
 
-| Pattern | Replace with |
-|---|---|
-| `new`/`delete` | `std::make_unique`, a container, or a value |
-| Hand-written loops for find, count, sort, transform, any/all | `<algorithm>` or ranges |
-| Copying a value on its last use | `std::move`, or construct in place |
-| `push_back(T(a, b))` | `emplace_back(a, b)` |
-| `if (m.count(k)) ... m[k]`, or `find` then `insert` | one `find`; `try_emplace`; the `.second` of `insert` |
-| `const std::string&` or `const std::vector<T>&` that is only read (C++17/20) | `std::string_view`, `std::span<const T>`, if the callee does not keep it |
-| A `const std::string&` parameter copied inside | `std::string` by value, then `std::move` |
-| Unused `#include`s, function bodies in headers | include what you use; definitions in the `.cpp`, or `inline` |
-| `using namespace std;` | qualified names |
-| `noexcept` on a function that can throw | drop `noexcept`; a throw there calls `std::terminate` |
-| `std::unique_ptr<T>` as a map value, heap containers for a constant list | the value itself; `constexpr std::array<std::string_view, N>` |
-| Temporary strings built to compare (`"<" + tag`, an uppercased copy) | `starts_with` (C++20), or compare `string_view`s |
-| Conditions that are always true, re-checks after an early return, flags set to the value they already hold | delete them |
-| Comments that call code "optimized" or "SIMD-friendly" | delete the claim, or benchmark it |
+## Idioms and structure
+
+- **Transfer ownership by value.** Return owned values directly, and
+  take stored parameters (such as `std::string`) by value then
+  `std::move` them into place.
+- Replace raw `new` and `delete` with `std::make_unique`, containers,
+  or values.
+- Replace `std::unique_ptr<T>` map values with plain values, and heap
+  constant lists with `constexpr std::array<std::string_view, N>`.
+- Replace hand-written search, count, sort, and transform loops with
+  `<algorithm>` or ranges.
+- Use `std::move` or construct in place on a value's last use, and
+  prefer `emplace_back(a, b)` over `push_back(T(a, b))`.
+- Replace double map lookups (`count`/`find` followed by `[]`/`insert`)
+  with one `find`, `try_emplace`, or checking `insert`'s `.second`.
+- Drop unused `#include`s and `using namespace std;`.
+- Keep non-inline function definitions in `.cpp` files.
+
+## Outdated APIs
+
+Check the project's C++ standard:
+
+- Replace read-only `const std::string&` and `const std::vector<T>&`
+  parameters that are not stored with `std::string_view` and
+  `std::span<const T>` (C++17/20).
+- Replace temporary strings built for prefix checks (`"<" + tag`) with
+  `starts_with` (C++20) or `std::string_view` comparisons.

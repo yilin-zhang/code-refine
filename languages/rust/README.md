@@ -1,56 +1,57 @@
 # Refactoring Rust
 
-Notes that only apply to Rust.
+Notes that apply only to Rust.
 
 ## Tools
 
-- **Measure visibility.** Count `pub(super)`, `pub(crate)` and `pub`
-  fields per module, before and after. What they cover matters more than
-  their count.
-- **Clippy** with `cargo clippy -- -D warnings`. It catches the
-  mechanical habits (needless `return`, index loops, manual `map`, `?`,
-  derivable `Default`, `&Vec<T>` parameters). The tables below list what
-  it lets through.
-- **Code screenshots.** `<skill>/scripts/codeshot.py` highlights `.rs`
-  files. Public items are gold, private `fn`s green, error handling
-  (`map_err`, `Err(`, `Error::`) red and the `#[cfg(test)]` section
-  dimmed.
+- **Measure visibility.** Count `pub(super)`, `pub(crate)`, and `pub`
+  fields per module before and after. What they expose matters more than
+  the raw count.
+- **Run Clippy.** Run `cargo clippy -- -D warnings` to catch mechanical
+  habits (needless `return`, index loops, manual `map`, `?`, derivable
+  `Default`, `&Vec<T>` parameters).
+- **Add dependencies with `cargo add <crate>`.** Verify crate APIs
+  against the resolved version's docs.
 
-## Interfaces
+## Error and guard patterns
 
-- `pub` fields mean the parent maintains the child's invariants. Make
-  them private and expose methods.
-- Siblings calling each other through `super` usually means one `impl`
-  was cut into files by size.
-- A closed set of roles is an enum. Give it a method such as `.style()`
-  or `.color()` so call sites stay short. The `.into()` calls it would
-  take are no reason to keep strings.
+Search for `panic!`, `.unwrap()`, `.expect()`, `.ok()`, `.unwrap_or`,
+`.clone()`, and `#[allow(dead_code)]`.
 
-## Patterns to remove
+- Return `Result` and propagate with `?` whenever an infallible function
+  calls `.unwrap()`, `.expect()`, or `panic!` on a recoverable failure.
+- Handle or propagate errors when `.unwrap_or_default()` or `.ok()`
+  silently turns an error into an empty value.
+- Restructure borrows or accept `&T` when `.clone()` exists only to
+  appease the borrow checker.
+- Wire in or delete unused fields and constructors silenced with
+  `#[allow(dead_code)]`.
 
-| Pattern | Replace with |
-|---|---|
-| `.clone()` to get past the borrow checker | restructure the borrows, or take `&T` |
-| A function with an infallible signature that calls `.unwrap()`, `.expect()` or `panic!` on a recoverable failure | return `Result` and use `?` |
-| `.unwrap_or_default()` or `.ok()` that turns an error into an empty value | handle or propagate the error |
-| `String` or `&str` values compared against literals to pick behaviour | an enum or a newtype |
-| `Arc<Mutex<_>>`, `Rc<RefCell<_>>` shared across the program, `static Mutex<RefCell<_>>` globals, `static mut` | one owner that lends `&mut` or passes values in; an atomic for a counter |
-| Fields and constructors that nothing reads, kept quiet with `#[allow(dead_code)]` | wire them in or delete them |
-| A lock taken per item inside a hot loop | take it once, or accumulate locally and merge |
-| A trait with one implementation | the concrete type |
+## Idioms and structure
 
-## Outdated knowledge
+- Merge sibling modules that reach through `super` when they only split
+  one `impl` across files by size.
+- Model closed sets of states or kinds as an enum or newtype with
+  methods so string-literal dispatch disappears.
+- Replace widely shared `Arc<Mutex<_>>`, `Rc<RefCell<_>>`, or
+  `static mut` with one owner lending `&mut` or passing values, or an
+  atomic for a counter.
+- Avoid taking a lock per item in a hot loop. Take it once, or
+  accumulate locally and merge.
+- Replace a trait with one implementation with the concrete type.
 
-Models lag behind crates.io and recent Rust releases.
+## Outdated APIs
 
-| Pattern | Replace with |
-|---|---|
-| A dependency typed into `Cargo.toml` by hand | `cargo add <crate>`, then check the APIs used against the resolved version's docs |
-| `a.partial_cmp(b).unwrap()` on floats | `a.total_cmp(b)` (1.62) |
-| `lazy_static!`, `once_cell::sync::Lazy` | `std::sync::LazyLock` (1.80) |
-| `once_cell::sync::OnceCell` | `std::sync::OnceLock` (1.70) |
+Check the target Rust toolchain:
+
+- Replace `a.partial_cmp(b).unwrap()` on floats with `a.total_cmp(b)`
+  (Rust 1.62).
+- Replace `once_cell::sync::OnceCell` with `std::sync::OnceLock`
+  (Rust 1.70).
+- Replace `lazy_static!` and `once_cell::sync::Lazy` with
+  `std::sync::LazyLock` (Rust 1.80).
 
 ## Tests
 
-Unit tests live inline, in a `#[cfg(test)] mod tests` at the end of the
-module they test.
+Unit tests live inline inside a `#[cfg(test)] mod tests` block at the
+end of the module they test.

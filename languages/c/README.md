@@ -1,26 +1,37 @@
 # Refactoring C
 
-Notes that only apply to C. AI-written C fails in the opposite direction
-from other languages. It checks too little. Unchecked return values are
-the most common weakness in studies of generated C, so do not trim
-checks on anything that can fail.
+Notes that apply only to C. AI-written C fails in the opposite direction
+from high-level languages by checking too little. Keep every check on
+operations that can fail.
 
 ## Tools
 
 - Build with `-Wall -Wextra -Werror`.
-- Run the tests under `-fsanitize=address,undefined`. Sanitizers catch
-  memory errors in generated code that the compiler's warnings miss.
+- Run tests under `-fsanitize=address,undefined` to catch memory errors
+  that compiler warnings miss.
 
-## Patterns to fix
+## Error and guard patterns
 
-| Pattern | Replace with |
-|---|---|
-| An unchecked `malloc`, `fopen`, `read`, `write` or library call | check the result and handle the failure |
-| `malloc(n * size)` with a computed or external `n` | `calloc(n, size)`, `reallocarray`, or an explicit overflow check before multiplying |
-| `strcpy`, `strcat` or `sprintf` into a fixed buffer | `snprintf`, and check its return value for truncation |
-| `snprintf(dst, sizeof dst, ...)` where `dst` is a `char *` parameter | pass the buffer length; `sizeof` of a pointer is the pointer's size |
-| `strncpy` used as a safe `strcpy` | check the length, then `memcpy` and write the NUL; `strncpy` leaves the string unterminated when the source is too long |
-| `free` only on the success path | one cleanup label that every exit goes through (`goto fail`), freeing in reverse order |
-| A public function that trusts its arguments | validate pointers, lengths and ranges where the API is entered |
-| `malloc` for a small, fixed-size or short-lived object | an automatic or `static` variable |
-| `printf` left from debugging | delete it, or use the project's logging |
+Search for `malloc`, `calloc`, `realloc`, `fopen`, `read`, `write`,
+`strcpy`, `strcat`, `sprintf`, `strncpy`, `snprintf`, and `free`.
+
+- Check the return value of every allocation, I/O, or library call and
+  handle failure.
+- Replace `malloc(n * size)` for computed or external `n` with
+  `calloc(n, size)`, `reallocarray`, or an explicit overflow check.
+- Replace `strcpy`, `strcat`, and `sprintf` into fixed buffers with
+  `snprintf` and check its return value for truncation.
+- Pass explicit buffer lengths to `snprintf` on `char *` parameters,
+  because `sizeof` measures the pointer.
+- Replace `strncpy` with a length check, `memcpy`, and an explicit NUL
+  terminator, because `strncpy` omits NUL on truncation.
+- Route cleanup through one exit label (`goto fail`) freeing resources
+  in reverse order so error paths never leak.
+- Validate pointers, lengths, and ranges at public API boundaries.
+
+## Idioms and structure
+
+- Prefer automatic or `static` storage over `malloc` for small,
+  fixed-size, or short-lived objects.
+- Delete leftover debug `printf` calls, or route kept diagnostics
+  through the project's logger.

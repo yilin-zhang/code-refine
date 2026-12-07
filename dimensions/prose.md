@@ -1,99 +1,76 @@
 # Prose
 
-AI-written prose shows in its sentence shapes: em dashes, middle-dot
-separators, contrast templates, label colons, filler words, bloated
-tables and comments that narrate design history. Rewrite the shape and
-keep the meaning. This applies to comments, docstrings, commit
-messages, docs and your own reports.
+Rewrite AI phrasing and enforce clean scope boundaries across comments,
+symbol docs, Markdown docs, commit messages, and your own reports. Check
+the language guide for comment-syntax exceptions.
 
-## Patterns to rewrite
+## Phrasing patterns to rewrite
 
-1. **Em dashes, and ` -- ` used as one.** Split into two sentences, or
-   use a comma or "so".
-   - `skips its normal path — the buffer is backed by the DB` ->
-     `skips its normal path.`
-2. **Middle-dot separators (`·`, `•`) in prose or headings.** Use
-   commas, conjunctions, or separate sentences.
-   - `fast · lightweight · zero-config` ->
-     `fast, lightweight, and zero-config`
-3. **"A, not B" contrasts**, along with `rather than` and `instead of`.
-   State the positive fact and drop the strawman.
-   - `informational rather than meaningful` -> `shown for reference`
+- **Em dashes, en dashes, and ` -- ` separators.** Split into two
+  sentences, or use a comma or "so".
+- **Middle-dot separators (`·`, `•`) in prose or headings.** Use commas,
+  conjunctions, or separate sentences.
+- **"A, not B", "rather than", and "instead of" contrasts.** State the
+  positive fact and drop the strawman. Plain conditions such as
+  `start is not a line boundary` are fine.
+- **Colons joining two clauses, semicolons in prose, and `Label:`
+  comment prefixes.** Write direct sentences without a prefix label.
+- **`e.g.`, `i.e.`, and all-caps emphasis.** Use "for example" or
+  "such as", and write emphasis in normal case.
+- **Filler words and emojis.** Delete filler words ("quite",
+  "genuinely", "deliberately", "straightforward", "robust",
+  "comprehensive") and emojis in code or comments.
+- **Noisy comments.** Delete comments that restate the next line or
+  narrate past bugs and design history. Keep one or two lines of why.
 
-   A plain condition is fine (`START is not a line boundary`).
-4. **A colon joining two clauses.** Use two sentences, or "because"/
-   "so".
-   - `Safe to re-run: the install is idempotent` ->
-     `Re-running is safe, because the install is idempotent.`
-5. **"Label:" comments** such as `;; Best-effort: ...`. Write the
-   sentence directly (`;; Drop any mark overlays already on this line.`).
-6. **`e.g.` and `i.e.`** Use "for example", "such as", "say", or
-   rewrite.
-7. **All-caps emphasis** (`IS`, `NOT`, `MUST`, `NEVER`). Use normal
-   case.
-8. **Comments narrating reasoning or a past bug.** That belongs in the
-   commit message. Keep one or two lines of why.
-9. **Inflated docstrings.** Keep the contract (arguments, return value,
-   errors) and trim to a few lines. When one explanation repeats across
-   docstrings, state it once in the file header or on the option it
-   belongs to.
-10. **Filler words**: `quite`, `genuinely`, `deliberately`,
-    `straightforward`, `robust`, `comprehensive`. Delete them.
-11. **Comments that restate the next line** and emojis in code or
-    comments. Delete them. Keep comments that explain why.
+## Symbol doc and Markdown boundaries
 
-## Scope and structure of docs and docstrings
+- **Scope each symbol doc to its own responsibility.** Document the
+  contract (arguments, return value, errors) of the symbol itself,
+  without reciting what callers, subscribers, other functions, or
+  downstream extensions do with it.
+- **Point to the canonical owner.** When another symbol, schema, or doc
+  section owns a list of fields, keys, options, or steps, point to it
+  and avoid duplicating the list or repeating option defaults in prose.
+- **Name only what a package depends on.** A core doc does not catalogue
+  extensions, a consumer doc does not list every producer, and a package
+  does not name siblings.
+- **Keep Markdown docs light for humans.** Write short, plain READMEs
+  and keep design notes in separate docs or commit history. Reserve
+  tables for structured lookups (such as API lists, keybindings, or
+  schemas), and use short paragraphs or bullets for explanations and
+  short lists.
 
-- **Scope each docstring to its own responsibility.** Describe what the
-  function or variable itself does, without reciting what callers,
-  hooks, other functions or downstream extensions do with it. For
-  example, a buffer-registration helper should not document disconnect
-  or restore policy, and a parser should not describe its caller's
-  transaction order.
-- **Point to the canonical owner and avoid re-listing its schema or
-  steps.** When another function, table or doc section owns a list of
-  fields, columns, keys or script steps, point to it so updates stay in
-  one place.
-- **A package's docs name only what it depends on.** A consumer README
-  does not list every producer, a core README does not catalogue
-  extensions, and a package does not name a sibling. Describe the
-  contract, and put ordering facts in the package that causes them.
-- **Name what a variable represents before using it in a path.** Write
-  "the `images` folder inside your data directory (`pkg-directory`)" or
-  define a placeholder once at the top. Do not repeat an option's
-  default value in prose when the option defines it.
-- **Write Markdown docs for humans to scan comfortably.** Keep READMEs
-  short and plain, with design notes left out. Reserve tables for
-  genuine structured lookups (such as an API list, keybindings or
-  schema), and use plain paragraphs or bullets for explanations,
-  trade-offs and short lists so the doc stays light and uncluttered.
+## How to scan
 
-## Scan entry points
+1. Run two regex scans over prose, comments, and docs, skipping the
+   items listed under `Leave alone`:
+   - Case-insensitive phrasing and filler scan:
 
-1. Run this regex scan over code comments, docstrings and docs, then
-   read each hit in context:
+     ```
+     —| -- | – |[·•]|, not |rather than|instead of|e\.g\.|i\.e\.|\b(quite|genuinely|deliberately|straightforward|robust|comprehensive)\b
+     ```
 
-   ```
-   —| -- |[·•]|, not |rather than|instead of|[a-z`'")]: [a-zA-Z`(]|(;;|//|#) [A-Z][a-z-]+( [a-z-]+)?: |e\.g\.|i\.e\.|\b(NOT|NEVER|MUST|IS)\b
-   ```
+   - Case-sensitive prose punctuation and all-caps scan:
 
-   Skip package headers, code literals and SQL `NOT NULL`.
-2. List docstrings and comment blocks of five lines or more, because
-   grep misses verbosity and comments that restate the next line.
-3. Audit docstrings, comments and docs for cross-function or
-   cross-module policy claims, caller enumerations, duplicated field or
-   step lists, and Markdown tables that would read cleaner as prose or
-   bullets.
-4. Check that each rewritten comment still matches the code next to it,
-   and refill edited lines to the file's column limit.
-5. Rescan the diff and the commit message before finishing.
+     ```
+     [a-z`'")]; [a-z`"]|[a-z`'")]: [a-zA-Z`(]|\b(NOT|NEVER|MUST|ALWAYS|ONLY|IS)\b
+     ```
+
+2. Inspect symbol docs and comment blocks of five lines or more to catch
+   verbosity and comments restating adjacent code.
+3. Audit symbol docs and Markdown docs for cross-module policy claims,
+   duplicated field or step lists, and dense tables that read cleaner as
+   prose or bullets.
 
 ## Leave alone
 
-- Colons introducing a list (`Each event plist has keys:`).
-- Conventional headers and tags (`;;; Commentary:`, `TODO:`, license
-  text, package headers, section dividers).
-- User-visible strings that are data (placeholders such as `"—"`,
-  modeline or UI separators such as `" · "`, `help-echo` strings,
-  fixed output formats).
-- Code. If a prose mismatch reveals a code bug, report it separately.
+- Colons introducing a block list.
+- Conventional file headers, section dividers, license text, and tags
+  such as `TODO:`.
+- Code literals, language or query keywords (such as uppercase boolean
+  or schema keywords), and user-visible data strings (placeholders such
+  as `"—"`, UI separators such as `" · "`, tooltips, and fixed output
+  formats).
+- Code behavior. If a prose mismatch reveals a code bug, report it
+  separately.
